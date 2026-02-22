@@ -1,0 +1,21 @@
+{
+  "name": "vite-project",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "nodemon-watch": "nodemon ./src/app.js"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11",
+    "vite": "^7.1.2"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "three": "^0.179.1",
+    "three-custom-shader-material": "^6.4.0"
+  }
+}
