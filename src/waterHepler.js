@@ -66,11 +66,14 @@ async function createWaterFromPlaneGeometry(object, scene) {
   });
 }
 
-export const animateWater = (water) => {
+export const animateWater = (water, directionalLight) => {
   water.material.uniforms[ 'time' ].value += 0.01;
+  water.material.uniforms['sunDirection'].value
+    .copy(directionalLight.position)
+    .normalize();
 }
 
-export function createWaterPlane() {
+export function createWaterPlane(waterHeight) {
     const waterGeometry = new THREE.PlaneGeometry(1000, 1000);
 
     const waterMaterial = new THREE.MeshStandardMaterial({
@@ -82,6 +85,6 @@ export function createWaterPlane() {
     const waterPlane = new THREE.Mesh(waterGeometry, waterMaterial);
     waterPlane.name = "WaterPlane";
     waterPlane.rotation.x = -Math.PI / 2;
-    waterPlane.position.y = 5; 
+    waterPlane.position.y = waterHeight; 
     return waterPlane;
 }

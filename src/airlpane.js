@@ -1,6 +1,18 @@
 import * as THREE from 'three';
 import { getEdgeAlignedCylinder } from './geometry';
 
+const back = 1;
+const midBack = 6;
+const mid = 10;
+const midFront = 6;
+const front = 2;
+
+const backLen = 25;
+const midLen = 40;
+const frontLen = 7;
+const tipLen = 3;
+const wingLen = 50;
+
 const whiteMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff
 });
@@ -46,6 +58,27 @@ function createFan() {
     fan.add(fanCenter);
 
     return fan;
+}
+
+function createMotor() {
+    const vec1 = new THREE.Vector3(0,0,0);
+    const vec2 = new THREE.Vector3(0,2.6,0);
+    const vec3 = new THREE.Vector3(10,5,0);
+    const vec4 = new THREE.Vector3(10,0,0);
+    const curve = new THREE.CubicBezierCurve3(vec1, vec2, vec3, vec4);
+    const points3D = curve.getPoints(30);
+    const points = []
+
+    console.log(points3D.length);
+    for ( let i = 0; i < points3D.length; i ++ ) {
+        points.push(new THREE.Vector2(points3D[i].y, points3D[i].x));
+    }
+
+    const geometry = new THREE.LatheGeometry(points, 32);
+
+    const motor = new THREE.Mesh( geometry, whiteMaterial );
+
+    return motor;
 }
 
 function createWheels() {
@@ -179,43 +212,10 @@ export function createWing(
     return geometry;
 }
 
-function createMotor() {
-    const vec1 = new THREE.Vector3(0,0,0);
-    const vec2 = new THREE.Vector3(0,2.6,0);
-    const vec3 = new THREE.Vector3(10,5,0);
-    const vec4 = new THREE.Vector3(10,0,0);
-    const curve = new THREE.CubicBezierCurve3(vec1, vec2, vec3, vec4);
-    const points3D = curve.getPoints(30);
-    const points = []
-
-    console.log(points3D.length);
-    for ( let i = 0; i < points3D.length; i ++ ) {
-        points.push(new THREE.Vector2(points3D[i].y, points3D[i].x));
-    }
-
-    const geometry = new THREE.LatheGeometry(points, 32);
-
-    const motor = new THREE.Mesh( geometry, whiteMaterial );
-
-    return motor;
-}
-
 export function createAirplane() {
     const radialSegments = 32;
 
     const airplane = new THREE.Group();
-
-    const back = 1;
-    const midBack = 6;
-    const mid = 10;
-    const midFront = 6;
-    const front = 2;
-
-    const backLen = 25;
-    const midLen = 40;
-    const frontLen = 7;
-    const tipLen = 3;
-    const wingLen = 50;
 
     const planeBodyMiddleGeometry = getEdgeAlignedCylinder(mid, midBack, backLen, radialSegments);
     const planeBodyTailGeometry = getEdgeAlignedCylinder(midBack, back, backLen, radialSegments);
@@ -234,6 +234,10 @@ export function createAirplane() {
     planeBodyTail.rotation.z = Math.PI/2;
     planeBodyTail.translateY(-backLen);
     planeBodyTail.translateX(-back+mid); // (midBack-back)+(mid-midBack)
+    // const planeTailParts = new THREE.Group();
+    // planeTailParts.rotation.z = Math.PI/2;
+    // planeTailParts.translateY(-backLen);
+    // planeTailParts.translateX(-back+mid);
     // wing
     const tailWing = new THREE.Group();
     const tailWing1 = new THREE.Mesh(wingGeometry, planeMaterial);
@@ -251,13 +255,16 @@ export function createAirplane() {
     planeBodyTail.add(tailWing);
     planeBodyTail.add(tailWing2);
     planeBodyTail.add(verticalTail);
+    // planeTailParts.add(tailWing);
+    // planeTailParts.add(tailWing2);
+    // planeTailParts.add(verticalTail);
 
     const planeBodyFront = new THREE.Mesh(planeBodyFrontGeometry, planeMaterial);
-    const planeParts = new THREE.Group();
     planeBodyFront.rotation.z = Math.PI/2;
     planeBodyFront.translateY(backLen/2+midLen/2);
-    planeParts.rotation.z = Math.PI/2;
-    planeParts.translateY(backLen/2+midLen/2);
+    // const planeParts = new THREE.Group();
+    // planeParts.rotation.z = Math.PI/2;
+    // planeParts.translateY(backLen/2+midLen/2);
     // wing
     const frontWing = new THREE.Mesh(wingGeometry, planeMaterial);
     frontWing.translateY(-3);
@@ -270,10 +277,8 @@ export function createAirplane() {
     // fan.translateY(-wingLen/1.5);
     fan.translateZ(11);
     fan.scale.set(0.3, 0.3, 0.3);
-    fan.add(new THREE.AxesHelper(100))
     // motor
     const motor = createMotor();
-    motor.add(new THREE.AxesHelper(100))
     const motorAndFan = new THREE.Group();
     motorAndFan.translateX(2);
     motorAndFan.translateZ(wingLen/1.5);
@@ -283,10 +288,10 @@ export function createAirplane() {
     // wing 2
     const fullFrontWing2 = fullFrontWing.clone();
     fullFrontWing2.scale.setZ(-1);
-    // planeBodyFront.add(fullFrontWing);
-    // planeBodyFront.add(fullFrontWing2);
-    planeParts.add(fullFrontWing);
-    planeParts.add(fullFrontWing2);
+    planeBodyFront.add(fullFrontWing);
+    planeBodyFront.add(fullFrontWing2);
+    // planeParts.add(fullFrontWing);
+    // planeParts.add(fullFrontWing2);
 
     const wheel1 = createWheels();
     wheel1.rotation.x = Math.PI/2;
@@ -295,11 +300,10 @@ export function createAirplane() {
     const wheel2 = wheel1.clone();
     wheel1.translateX(5);
     wheel2.translateX(-5);
-    const wheels = new THREE.Group();
-    // planeBodyFront.add(wheel1);
-    // planeBodyFront.add(wheel2);
-    planeParts.add(wheel1);
-    planeParts.add(wheel2);
+    planeBodyFront.add(wheel1);
+    planeBodyFront.add(wheel2);
+    // planeParts.add(wheel1);
+    // planeParts.add(wheel2);
 
     const planeFrontGeometry = new THREE.CylinderGeometry(mid, midFront, frontLen, 32);
     const planeFront = new THREE.Mesh(planeFrontGeometry, planeMaterial);
@@ -308,13 +312,59 @@ export function createAirplane() {
     const planeTipGeometry = new THREE.CylinderGeometry(midFront, front, tipLen, 32);
     const planeTip = new THREE.Mesh(planeTipGeometry, planeMaterial);
     planeTip.rotation.z = -Math.PI/2;
-    planeTip.translateY(-(backLen/2 + midLen + frontLen + tipLen/2))
+    planeTip.translateY(-(backLen/2 + midLen + frontLen + tipLen/2));
 
     airplane.add(planeBodyMiddle);
     airplane.add(planeBodyTail);
     airplane.add(planeBodyFront);
     airplane.add(planeFront);
     airplane.add(planeTip);
-    airplane.add(planeParts);
+    // airplane.add(planeParts);
+    // airplane.add(planeTailParts);
     return airplane;
 }
+
+// function createBody() {
+//     const totalLength = backLen*2 + midLen + frontLen + tipLen;
+
+//     const curve = new THREE.CatmullRomCurve3([
+//         new THREE.Vector3(back, 0, 0),
+//         new THREE.Vector3(midBack, backLen*2, 0),
+//         new THREE.Vector3(mid, backLen*2 + midLen, 0),
+//         new THREE.Vector3(midFront, backLen*2 + midLen + frontLen, 0),
+//         new THREE.Vector3(0, totalLength, 0)
+//     ]);
+
+//     const points = curve.getSpacedPoints(100)
+//         .map(p => new THREE.Vector2(p.x, p.y));
+
+//     const geometry = new THREE.LatheGeometry(points, 64);
+
+//     geometry.translate(0, -totalLength/2 +12, 0);
+//     geometry.rotateZ(Math.PI/2);
+
+//     const pos = geometry.attributes.position;
+//     let i = 0;
+//     console.log("BEFORE FIRST WHILE")
+//     while(pos.getY(i) < mid){
+//         i += 1;
+//     }
+//     console.log("LEFT FIRST WHILE")
+//     while(i < pos.count) {
+//         let x = pos.getX(i);
+//         let y = pos.getY(i);
+//         let z = pos.getZ(i);
+//         let delta = mid - y;
+//         y += delta;
+
+//         pos.setXYZ(i, x, y, z);
+
+//         i += 1;
+//     }
+//     console.log("LEFT SECOND WHILE")
+//     pos.needsUpdate = true;
+//     geometry.computeVertexNormals();
+
+//     return geometry;
+
+// }

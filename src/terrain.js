@@ -41,15 +41,6 @@ const fragmentShader = `
   }
 `;
 
-// const waterPlane = new THREE.PlaneGeometry(planeSize, planeSize);
-// const waterGeometry = new THREE.BoxGeometry(planeSize, 50, planeSize);
-// const waterMaterial = new THREE.MeshBasicMaterial({color: 0x34f7f7});
-// const water = new THREE.Mesh(waterGeometry, waterMaterial);
-// const objectAxes = new THREE.AxesHelper(200); // axes helper es para mostrar los ejes
-// water.add(objectAxes)
-// water.translateY(2-25);
-// scene.add(water);
-
 export function createTerrain() {
 
     const displacementScale = 175;

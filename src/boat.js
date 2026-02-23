@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export async function createBoat(boatCamera) {
+export async function createBoat() {
     const loader = new GLTFLoader();
     const boatGlb = await loader.loadAsync('/src/models/destructor.glb');
     const textureLoader = new THREE.TextureLoader();
@@ -36,9 +36,7 @@ export async function createBoat(boatCamera) {
     boat.translateZ(-90);
     boat.name = "boat";
     const boatRotator = new THREE.Group();
-    // boatRotator.add(new THREE.AxesHelper(1000))
     boatRotator.add(boat);
-    boatRotator.add(boatCamera);
     boatRotator.translateY(4.5);
     return [boatRotator, turret, cannon];
 }

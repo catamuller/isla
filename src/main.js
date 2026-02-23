@@ -5,16 +5,19 @@ import { createBase } from './base';
 import { createAirplane, createWing } from './airlpane';
 import { createWaterPlane, ReplacePlanesWithWater, animateWater } from './waterHepler'
 import { createBoat, shootCannon, createExplosion } from './boat'
+import { AirplaneController } from './airplaneController';
 import { VertexNormalsHelper } from 'three/addons/helpers/VertexNormalsHelper.js';
 import { getEdgeAlignedCylinder } from './geometry';
 import { CameraHelper } from 'three';
 
-export const planeSize = 1000
+export const planeSize = 1000;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb)
+scene.add(new THREE.AxesHelper(1000));
+scene.background = new THREE.Color(0x87cefa);
 
 const rotateManually = false;
+let sunSpeed = 0.0; 
 
 //=========== Renderer ===========
 const renderer = new THREE.WebGLRenderer()
@@ -24,33 +27,54 @@ renderer.shadowMap.enabled = true;
 document.body.appendChild( renderer.domElement );
 
 //=========== Camera ===========
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 5000);
 camera.position.set(0, 500, 700);
 camera.lookAt(0, 0, 0);
-const boatCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 2000);
+
+const boatCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 4000);
 boatCamera.position.set(0, 30, 430);
 boatCamera.lookAt(0, 0 ,0);
-const boatOrbitCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 2000);
+
+const boatOrbitCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 5000);
 boatOrbitCamera.position.set(0, 50, 430);
-const airplaneCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 2000);
-airplaneCamera.position.set(new THREE.Vector3(190, 90, 110));
+
+const boatCannonCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 4000);
+boatCannonCamera.position.set(0, 0, 3);
+
+const airplaneCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 5000);
+const airplaneOrbitCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 5000);
+const airplaneCabinCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 5000);
+
+const towerOrbitCamera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 5000);
 
 let activeCamera = camera;
 
 //=========== Orbit Controls ===========
 const cameraControls = new OrbitControls( camera, renderer.domElement );
 cameraControls.dampingFactor = 0.25;
+cameraControls.update();
 const boatOrbitCameraControls = new OrbitControls( boatOrbitCamera, renderer.domElement );
 boatOrbitCameraControls.dampingFactor = 0.25;
-// controls.update();
+const airplaneOrbitCameraControls = new OrbitControls( airplaneOrbitCamera, renderer.domElement );
+airplaneOrbitCameraControls.dampingFactor = 0.25;
+const towerOrbitCameraControls = new OrbitControls( towerOrbitCamera, renderer.domElement );
+
+cameraControls.enabled = true;
+boatOrbitCameraControls.enabled = false;
+airplaneOrbitCameraControls.enabled = false;
+towerOrbitCameraControls.enabled = false;
 
 //=========== Light ===========
 const color = 0xFFFFFF;
 const intensity = 1;
 const hemisphereLight = new THREE.HemisphereLight(color, intensity);
+
+const sunRadius = 600;     // distancia horizontal al centro
+const sunHeight = 400;     // altura máxima
+let sunAngle = Math.PI/4;          // ángulo actual
 const directionalLight = new THREE.DirectionalLight(color, 2);
 directionalLight.castShadow = true;
-directionalLight.position.set(100, 150, 100);
+// directionalLight.position.set(100, 150, 100);
 directionalLight.shadow.camera.near = 0.5;
 directionalLight.shadow.camera.far = 2000;
 directionalLight.shadow.camera.left = -400;
@@ -61,74 +85,174 @@ directionalLight.shadow.mapSize.width = 2048;
 directionalLight.shadow.mapSize.height = 2048;
 // scene.add(new THREE.CameraHelper(directionalLight.shadow.camera));
 scene.add(hemisphereLight);
+// const sunPivot = new THREE.Group();
+// scene.add(sunPivot);
+// sunPivot.add(directionalLight);
+// directionalLight.position.set(sunRadius, sunHeight, 0);
 scene.add(directionalLight);
+scene.add(directionalLight.target);
+// const sunGeometry = new THREE.SphereGeometry(40, 32, 32);
+// const sunMaterial = new THREE.MeshBasicMaterial({
+//     color: 0xffdd88
+// });
+// const sunMesh = new THREE.Mesh(sunGeometry, sunMaterial);
+// sunMesh.castShadow = false;
+// sunMesh.receiveShadow = false;
+// directionalLight.add(sunMesh);
+// sunMesh.position.set(0, 0, 0);
 
 // //=========== Terrain ===========
+const waterHeight = 5;
 const terrain = createManualTerrain();
 scene.add(terrain);
 // const helper = new VertexNormalsHelper(terrain, 10, 0xff0000);
 // scene.add(helper);
-const waterPlane = createWaterPlane();
+const waterPlane = createWaterPlane(waterHeight);
 scene.add(waterPlane);
 let waterList;
 waterList = await ReplacePlanesWithWater(scene);
 
+const loader = new THREE.TextureLoader();
+let sky;
+
+loader.load('src/textures/clouds.png', (texture) => {
+
+  const geometry = new THREE.SphereGeometry(2500, 64, 64);
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    side: THREE.BackSide
+  });
+
+  sky = new THREE.Mesh(geometry, material);
+  sky.add(new THREE.AxesHelper(800));
+  scene.add(sky);
+});
+
 // //=========== Base ===========
 const base = createBase();
 scene.add(base);
+const towerPosition = new THREE.Vector3();
+base.getObjectByName("base").getObjectByName("tower").getWorldPosition(towerPosition);
+
+towerOrbitCameraControls.target.copy(towerPosition);
+towerOrbitCamera.position.copy(towerPosition.add(new THREE.Vector3(60, 30, 0)));
+towerOrbitCameraControls.update();
 
 //=========== Boat ===========
 
-const boatObject = await createBoat(boatCamera);
+const boatObject = await createBoat();
 const boatRotator = boatObject[0];
 const turret = boatObject[1];
 const cannon = boatObject[2];
+
+const cannonPosition = new THREE.Vector3();
+cannon.getWorldPosition(cannonPosition);
+const cannonCameraRotator = new THREE.Group();
+cannonCameraRotator.add(boatCannonCamera);
+cannonCameraRotator.position.copy(cannonPosition);
+cannonCameraRotator.rotateY(-Math.PI/2);
+
+boatRotator.add(boatCamera);
+boatRotator.add(cannonCameraRotator);
 scene.add(boatRotator);
 const projectiles = [];
 const explosions = [];
 
+const prevBoatPos = new THREE.Vector3();
+const boatVelocity = new THREE.Vector3();
+boatRotator.getWorldPosition(prevBoatPos);
+
 //=========== Airplane ===========
 const airplane = createAirplane();
-// airplane.add(new THREE.AxesHelper(200));
-// airplane.rotation.y = -Math.PI/2;
-// airplane.translateX(90);
-// airplane.translateY(73.2);
-// airplane.translateZ(-170);
-// airplane.scale.set(0.2, 0.2, 0.2);
-scene.add(airplane);
-// const wing = createWing();
-// wing.translateY(10);
-airplane.translateY(10);
-// scene.add(wing);
-// airplaneCamera.position.addVectors(THREE.Vector3(20, 20, 20))
+airplane.translateZ(4);
+airplane.scale.set(0.2, 0.2, 0.2);
+airplane.rotation.y = -Math.PI/2;
+
+const airplaneContainer = new THREE.Group();
+airplaneContainer.translateX(170);
+airplaneContainer.translateZ(95);
+airplaneContainer.translateY(71.3);
+airplaneContainer.add(airplane);
+scene.add(airplaneContainer);
+
+airplaneContainer.add(airplaneCamera);
+airplaneCamera.position.set(0, 30, 40);
+const airplaneTarget = new THREE.Vector3(0, 0, 0);
+airplaneContainer.localToWorld(airplaneTarget);
+airplaneCamera.lookAt(airplaneTarget);
+
+airplaneContainer.add(airplaneCabinCamera);
+airplaneCabinCamera.position.set(0, 5, 0);
+
+const airplanePosition = new THREE.Vector3();
+airplaneContainer.getWorldPosition(airplanePosition);
+const airlpaneX = airplanePosition.x;
+const airlpaneY = airplanePosition.y;
+const airlpaneZ = airplanePosition.z;
+
+airplaneOrbitCameraControls.target.copy(airplanePosition);
+airplaneOrbitCamera.position.copy(airplanePosition.add(new THREE.Vector3(0, 70, 90)));
+airplaneOrbitCameraControls.update();
+
+const controller = new AirplaneController(airplaneContainer, {
+    maxSpeed: 120,
+    accelResponse: 2.2,
+    drag: 0.015,
+
+    pitchLimit: THREE.MathUtils.degToRad(45),
+    bankLimit:  THREE.MathUtils.degToRad(60),
+
+    pitchCmdRateDeg: 60,
+    bankCmdRateDeg:  90,
+
+    pitchResponse: 5.0,
+    bankResponse:  6.0,
+
+    pitchCentering: 1.0,
+    bankCentering:  1.5,
+
+    turnRateGain: 1.3,
+    yawTaxiRate: Math.PI * 1.4,
+
+    stallSpeed: 12,
+    ctrlVRange: 25,
+
+    // *** NUEVO: altura mínima (suelo) ***
+    minY: airlpaneY
+});
 
 // manejo de eventos
 document.addEventListener('keydown', (event) => {
-    // cambio de camara
     if (event.key === '1') {
-        activeCamera = camera;
+        setActiveCamera(camera);
+        cameraControls.enabled = true;
     } else if (event.key === '2') {
-        activeCamera = activeCamera; // to-do
+        setActiveCamera(airplaneCamera, true);
     } else if (event.key === '3') {
-        activeCamera = airplaneCamera; // to-do
+        setActiveCamera(airplaneCabinCamera, true);
     } else if (event.key === '4') {
-        activeCamera = boatCamera;
+        setActiveCamera(boatCamera);
     } else if (event.key === '5') {
-        activeCamera = boatOrbitCamera;
+        setActiveCamera(boatOrbitCamera);
+        boatOrbitCameraControls.enabled = true;
     } else if (event.key === '6') {
-        activeCamera = activeCamera; // to-do
+        setActiveCamera(boatCannonCamera);
     } else if (event.key === '7') {
-        activeCamera = activeCamera; // to-do
+        setActiveCamera(airplaneOrbitCamera);
+        airplaneOrbitCameraControls.enabled = true;
     } else if (event.key === '8') {
-        activeCamera = activeCamera; // to-do
+        setActiveCamera(towerOrbitCamera); 
+        towerOrbitCameraControls.enabled = true;
     }
     //rotacion de la torreta
-    if (activeCamera === boatCamera) {
+    if (activeCamera === boatCamera || activeCamera === boatCannonCamera) {
         if (event.code === "KeyJ") {
             turret.rotation.y += Math.PI/24;
+            cannonCameraRotator.rotation.y += Math.PI/24;
         }
         if (event.code === "KeyL") {
             turret.rotation.y -= Math.PI/24;
+            cannonCameraRotator.rotation.y -= Math.PI/24;
         }
         if (event.code === "KeyI") {
             if (cannon.rotation.z < 12 * Math.PI/48 - Math.PI/2) {
@@ -144,6 +268,7 @@ document.addEventListener('keydown', (event) => {
             const p = shootCannon(cannon);
             const projectile = p[0];
             const velocity = p[1];
+            velocity.add(boatVelocity);
             projectiles.push({
                 mesh: projectile,
                 velocity: velocity
@@ -157,7 +282,31 @@ document.addEventListener('keydown', (event) => {
             boatRotator.rotation.y -= Math.PI/512;
         }
     }
+    if (event.code === "KeyR") {
+        controller.setTransform({
+            position: new THREE.Vector3(airlpaneX, airlpaneY, airlpaneZ),
+            euler: new THREE.Euler(0, 0, 0, 'YXZ'), // nivelado, nariz hacia -Z
+            throttle: 0
+        });
+    }
+    if (event.code === "KeyP") {
+        if (sunSpeed < 0.01) {
+            sunSpeed = 0.1;
+        } else {
+            sunSpeed = 0.0;
+        }
+    }
 });
+
+function setActiveCamera(cam, isAirplaneCam = false){
+    activeCamera = cam;
+    controller.enabled = isAirplaneCam;
+
+    cameraControls.enabled = false;
+    boatOrbitCameraControls.enabled = false;
+    airplaneOrbitCameraControls.enabled = false;
+    towerOrbitCameraControls.enabled = false;
+}
 
 const clock = new THREE.Clock();
 function animate() {
@@ -166,9 +315,6 @@ function animate() {
     const seconds = now.getSeconds();
     const millis = now.getMilliseconds();
     const boatRotation = 2*Math.PI*(seconds+millis/1000)/60;
-
-    // terrain.geometry.computeVertexNormals(); 
-    // no toma los vertices en la posicion en la que realmente estan
 
     if(rotateManually == false) {
         boatRotator.rotation.y = boatRotation;
@@ -182,20 +328,22 @@ function animate() {
     boatOrbitCameraControls.target.copy(boatCenter);
     boatOrbitCamera.position.add(deltaMovement);
 
-    airplaneCamera.lookAt(170, 70, 90);
-
     if(waterList != undefined && waterList.length > 0){
         waterList.forEach(water => {
-            animateWater(water);
+            animateWater(water, directionalLight);
         })
     }
 
-    // actualizo los proyectiles segun el tiempo que paso entre frame y frame
-    const delta = clock.getDelta()
-    updateProjectiles(delta*2)
-    updateExplosions(delta)
+    sky.rotation.y += 0.0002;
 
-    cameraControls.update();
+    const delta = clock.getDelta() // tiempo que paso entre frame y frame
+
+    updateBoatVelocity();
+    updateProjectiles(delta*2);
+    updateExplosions(delta);
+    moveSun(delta);
+
+    controller.update(delta);
     boatOrbitCameraControls.update();
 
     renderer.render(scene, activeCamera);
@@ -204,9 +352,19 @@ function animate() {
 renderer.setAnimationLoop(animate);
 
 const raycaster = new THREE.Raycaster();
-const collidableObjects = [terrain, base, airplane];
-
+const collidableObjects = [terrain, base, airplaneContainer];
 const gravity = new THREE.Vector3(0, -9.8, 0);
+
+function updateBoatVelocity() {
+    const angularSpeed = Math.PI / 80;
+    const cannonWorldPos = new THREE.Vector3();
+    cannon.getWorldPosition(cannonWorldPos);
+    const r = cannonWorldPos.clone();
+    const angularVelocity = new THREE.Vector3(0, angularSpeed, 0);
+    boatVelocity
+        .crossVectors(angularVelocity, r);
+}
+
 function updateProjectiles(delta) {
     for (let i = projectiles.length - 1; i >= 0; i--) {
 
@@ -274,4 +432,14 @@ function updateExplosions(delta) {
             e.mesh.material.opacity = 1 - progress;
         }
     }
+}
+
+function moveSun(delta) {
+    sunAngle += sunSpeed * delta;
+    const x = sunRadius * Math.cos(sunAngle);
+    const y = sunHeight;
+    const z = sunRadius * Math.sin(sunAngle);
+    directionalLight.position.set(x, y, z);
+    directionalLight.target.position.set(0, 0, 0);
+    directionalLight.target.updateMatrixWorld();
 }

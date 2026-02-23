@@ -8,16 +8,20 @@ export function createBase() {
     });
     const barrelGeometry = new THREE.CylinderGeometry(5, 5, 10, 32);
     const barrelMaterial = new THREE.MeshStandardMaterial({
-        color: 0xfffbeb,
+        color: 0xD1C6B4, //0xfffbeb,
         roughness: 0.1
     });
 
     const textureLoader = new THREE.TextureLoader();
     const roadTexture = textureLoader.load('src/textures/road.jpg');
+    const towerTexture = textureLoader.load('src/textures/tower.jpg')
     roadTexture.center.set(0.5, 0.5);
     roadTexture.rotation = Math.PI / 2;
     const roadMaterial = new THREE.MeshStandardMaterial({
         map: roadTexture
+    });
+    const towerMaterial = new THREE.MeshStandardMaterial({
+        map: towerTexture
     });
 
     const materials = [
@@ -31,9 +35,9 @@ export function createBase() {
 
     const baseGroup = new THREE.Group();
     const baseStuffGroup = new THREE.Group();
+    baseStuffGroup.name = "base";
     const base1 = new THREE.Mesh(boxGeometry, materials);
     const base2 = new THREE.Mesh(boxGeometry, baseMaterial);
-    // base1.add(new THREE.AxesHelper(200));
 
     base1.scale.set(2, 3, 12);
     base1.translateY(1)
@@ -63,7 +67,6 @@ export function createBase() {
     const hollowCylinderGeometry = getHollowCylinder();
     const hollowBarrel = new THREE.Mesh(hollowCylinderGeometry, barrelMaterial);
     const hollowBarrel2 = new THREE.Mesh(hollowCylinderGeometry, barrelMaterial);
-    //hollowBarrel.add(new THREE.AxesHelper(10));
     hollowBarrel.add(hollowBarrel2);
     hollowBarrel.scale.set(8, 8, 20);
     hollowBarrel.translateY(15);
@@ -80,8 +83,9 @@ export function createBase() {
     });
 
     const towerGroup = new THREE.Group()
+    towerGroup.name = "tower";
     const towerBase = new THREE.Mesh(boxGeometry, barrelMaterial);
-    const towerMiddle = new THREE.Mesh(boxGeometry, barrelMaterial);
+    const towerMiddle = new THREE.Mesh(boxGeometry, towerMaterial);
     const towerTop = new THREE.Mesh(trapezoidGeometry, towerTopMaterial)
     towerGroup.translateX(-10);
     towerGroup.translateY(20);
