@@ -273,6 +273,8 @@ export function createAirplane() {
     fullFrontWing.add(frontWing);
     // fan
     const fan = createFan();
+    fan.name = "fan";
+    fan.add(new THREE.AxesHelper(100));
     fan.rotation.x = -Math.PI/2;
     // fan.translateY(-wingLen/1.5);
     fan.translateZ(11);
@@ -280,6 +282,7 @@ export function createAirplane() {
     // motor
     const motor = createMotor();
     const motorAndFan = new THREE.Group();
+    motorAndFan.name = "motorAndFan";
     motorAndFan.translateX(2);
     motorAndFan.translateZ(wingLen/1.5);
     motorAndFan.add(fan);
@@ -287,6 +290,7 @@ export function createAirplane() {
     fullFrontWing.add(motorAndFan);
     // wing 2
     const fullFrontWing2 = fullFrontWing.clone();
+    const fan2 = fullFrontWing2.getObjectByName("motorAndFan").getObjectByName("fan");
     fullFrontWing2.scale.setZ(-1);
     planeBodyFront.add(fullFrontWing);
     planeBodyFront.add(fullFrontWing2);
@@ -321,7 +325,7 @@ export function createAirplane() {
     airplane.add(planeTip);
     // airplane.add(planeParts);
     // airplane.add(planeTailParts);
-    return airplane;
+    return [airplane, fan, fan2];
 }
 
 // function createBody() {

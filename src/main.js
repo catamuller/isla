@@ -163,7 +163,10 @@ const boatVelocity = new THREE.Vector3();
 boatRotator.getWorldPosition(prevBoatPos);
 
 //=========== Airplane ===========
-const airplane = createAirplane();
+const airplaneAndFan = createAirplane();
+const airplane = airplaneAndFan[0];
+const fan = airplaneAndFan[1];
+const fan2 = airplaneAndFan[2];
 airplane.translateZ(4);
 airplane.scale.set(0.2, 0.2, 0.2);
 airplane.rotation.y = -Math.PI/2;
@@ -342,6 +345,12 @@ function animate() {
     updateProjectiles(delta*2);
     updateExplosions(delta);
     moveSun(delta);
+
+    let throttle = controller.getEnginePower();
+    throttle = THREE.MathUtils.clamp(throttle, 0, 1);
+    const maxFanSpeed = 30; // velocidad máxima de giro
+    fan.rotation.z += throttle * maxFanSpeed * delta;
+    fan2.rotation.z += throttle * maxFanSpeed * delta;
 
     controller.update(delta);
     boatOrbitCameraControls.update();
